@@ -1,0 +1,34 @@
+# Environment
+.env
+*.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+venv/
+.venv/
+env/
+.Python
+build/
+dist/
+*.egg-info/
+
+# Vector store (can be rebuilt)
+chroma_db/
+
+# Logs (user data — don't commit)
+logs/
+
+# Memory files (user data)
+memory/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp

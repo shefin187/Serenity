@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Serenity — Mental Health Companion</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --ink: #1a1a2e;
+  --ink-soft: #3d3d5c;
+  --muted: #8888aa;
+  --sage: #6b9e78;
+  --sage-deep: #3d6b4a;
+  --sage-pale: #c8dece;
+  --lavender: #a89bc2;
+  --cream: #f7f5f0;
+  --cream-dark: #ede9e0;
+  --glass: rgba(255,255,255,0.62);
+  --glass-border: rgba(255,255,255,0.4);
+  --shadow-soft: 0 8px 32px rgba(26,26,46,0.08);
+  --shadow-card: 0 4px 20px rgba(26,26,46,0.06);
+  --r: 18px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background: var(--cream);
+  color: var(--ink);
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* ── BACKGROUND TEXTURE ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 15% 0%, rgba(107,158,120,0.13) 0%, transparent 55%),
+    radial-gradient(ellipse 50% 50% at 85% 100%, rgba(168,155,194,0.1) 0%, transparent 55%),
+    radial-gradient(ellipse 40% 40% at 50% 50%, rgba(247,245,240,0.6) 0%, transparent 60%);
+  pointer-events: none; z-index: 0;
+}
+
+/* ── MODAL OVERLAY ── */
+.modal-overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,26,46,0.45);
+  backdrop-filter: blur(10px);
+  z-index: 200;
+  display: flex; align-items: center; justify-content: center;
+  animation: fadeIn .3s ease;
+}
+.modal-overlay.hidden { display: none; }
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+.modal {
+  background: white;
+  border-radius: 28px;
+  padding: 40px;
+  width: 440px; max-width: 92vw;
+  box-shadow: 0 32px 80px rgba(26,26,46,0.18);
+  animation: slideUp .35s cubic-bezier(.22,.68,0,1.2);
+}
+@keyframes slideUp { from{opacity:0;transform:translateY(30px)} to{opacity:1;transform:translateY(0)} }
+
+.modal-icon { font-size: 2.8rem; margin-bottom: 14px; display: block; }
+.modal h2 {
+  font-family: 'Lora', serif;
+  font-size: 1.55rem; font-weight: 500;
+  color: var(--ink); margin-bottom: 8px;
+}
+.modal p { font-size: .85rem; color: var(--muted); line-height: 1.7; margin-bottom: 22px; }
+
+.modal-input {
+  width: 100%; padding: 13px 16px;
+  border: 1.5px solid var(--cream-dark);
+  border-radius: 12px; outline: none;
+  font-family: 'Outfit', sans-serif; font-size: .9rem;
+  color: var(--ink); transition: border-color .2s;
+  margin-bottom: 14px; background: var(--cream);
+}
+.modal-input:focus { border-color: var(--sage); background: white; }
+
+.modal-btn {
+  width: 100%; padding: 14px;
+  background: linear-gradient(135deg, var(--sage), var(--sage-deep));
+  color: white; border: none; border-radius: 12px;
+  font-family: 'Outfit', sans-serif; font-size: .92rem; font-weight: 600;
+  cursor: pointer; letter-spacing: .02em;
+  transition: all .2s;
+  box-shadow: 0 6px 20px rgba(61,107,74,0.3);
+}
+.modal-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 28px rgba(61,107,74,0.4); }
+.modal-note { margin-top: 14px; font-size: .73rem; color: var(--muted); text-align: center; line-height: 1.6; }
+.modal-note a { color: var(--sage-deep); text-decoration: none; font-weight: 500; }
+
+/* ── HEADER ── */
+header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 24px;
+  background: rgba(255,255,255,0.75);
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(107,158,120,0.12);
+  box-shadow: 0 2px 20px rgba(26,26,46,0.05);
+}
+
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-orb {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--sage), var(--sage-deep));
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 4px 14px rgba(61,107,74,0.3);
+}
+.brand-text h1 {
+  font-family: 'Lora', serif; font-size: 1.2rem; font-weight: 500;
+  color: var(--ink); letter-spacing: -.01em;
+}
+.brand-text p { font-size: .68rem; color: var(--muted); font-weight: 300; letter-spacing: .07em; text-transform: uppercase; }
+
+.header-right { display: flex; align-items: center; gap: 8px; }
+
+.status-pill {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 12px;
+  background: var(--cream);
+  border: 1px solid var(--cream-dark);
+  border-radius: 20px;
+  font-size: .72rem; color: var(--muted);
+  margin-right: 4px;
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: #ccc; transition: background .3s; }
+.status-dot.on { background: #5cb85c; animation: pulse-dot 2s infinite; }
+.status-dot.err { background: #e55; }
+.status-dot.loading { background: var(--sage); animation: pulse-dot .7s infinite; }
+@keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  border: 1px solid var(--cream-dark);
+  background: var(--glass);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-size: 15px;
+  transition: all .2s; color: var(--ink-soft);
+}
+.icon-btn:hover { background: var(--sage); color: white; border-color: var(--sage); transform: scale(1.05); }
+
+/* ── MAIN LAYOUT ── */
+.layout {
+  position: relative; z-index: 1;
+  flex: 1; display: flex; overflow: hidden;
+}
+
+/* ── SIDEBAR ── */
+.sidebar {
+  width: 252px; flex-shrink: 0;
+  background: rgba(255,255,255,0.5);
+  backdrop-filter: blur(14px);
+  border-right: 1px solid rgba(107,158,120,0.1);
+  display: flex; flex-direction: column;
+  overflow-y: auto; padding: 18px 14px;
+  gap: 18px;
+}
+.sidebar::-webkit-scrollbar { width: 3px; }
+.sidebar::-webkit-scrollbar-thumb { background: rgba(107,158,120,0.3); border-radius: 3px; }
+
+.sidebar-block h3 {
+  font-size: .65rem; font-weight: 600; letter-spacing: .1em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+}
+
+/* Mood chips */
+.mood-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  display: flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border-radius: 20px;
+  border: 1px solid rgba(107,158,120,0.22);
+  background: rgba(255,255,255,0.7);
+  font-size: .75rem; cursor: pointer;
+  transition: all .18s; color: var(--ink-soft);
+  font-family: 'Outfit', sans-serif;
+}
+.chip:hover { background: var(--sage); color: white; border-color: var(--sage); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(107,158,120,0.25); }
+
+/* Affirmation */
+.affirmation {
+  background: linear-gradient(135deg, rgba(107,158,120,0.1), rgba(168,155,194,0.08));
+  border: 1px solid rgba(107,158,120,0.18);
+  border-radius: var(--r); padding: 15px;
+  font-family: 'Lora', serif; font-style: italic;
+  font-size: .82rem; color: var(--sage-deep);
+  line-height: 1.65; text-align: center; cursor: pointer;
+  transition: background .3s;
+}
+.affirmation:hover { background: linear-gradient(135deg, rgba(107,158,120,0.15), rgba(168,155,194,0.12)); }
+.affirmation small { display: block; margin-top: 7px; font-family: 'Outfit', sans-serif; font-style: normal; font-size: .66rem; color: var(--muted); letter-spacing: .06em; }
+
+/* Stats badges */
+.stats-row { display: flex; gap: 7px; }
+.stat-badge {
+  flex: 1; background: rgba(255,255,255,0.7);
+  border: 1px solid var(--cream-dark);
+  border-radius: 12px; padding: 10px 8px; text-align: center;
+}
+.stat-badge .num { font-size: 1.3rem; font-weight: 600; color: var(--sage-deep); line-height: 1; }
+.stat-badge .lbl { font-size: .62rem; color: var(--muted); margin-top: 3px; letter-spacing: .04em; }
+
+/* Log entries */
+.log-scroll { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+.log-scroll::-webkit-scrollbar { width: 2px; }
+.log-entry {
+  background: rgba(255,255,255,0.65);
+  border: 1px solid var(--cream-dark);
+  border-radius: 10px; padding: 8px 10px;
+}
+.log-entry .log-time { font-size: .63rem; color: var(--sage-deep); font-weight: 500; margin-bottom: 2px; }
+.log-entry .log-text { font-size: .74rem; color: var(--ink-soft); line-height: 1.4; }
+.log-empty { font-size: .75rem; color: var(--muted); text-align: center; padding: 12px; font-style: italic; }
+
+/* Crisis banner */
+.crisis-banner {
+  background: rgba(229,85,85,0.08);
+  border: 1px solid rgba(229,85,85,0.2);
+  border-radius: 12px; padding: 12px;
+  font-size: .73rem; line-height: 1.6; color: #9b3a3a;
+}
+.crisis-banner strong { display: block; margin-bottom: 4px; font-size: .72rem; letter-spacing: .05em; text-transform: uppercase; }
+
+/* ── CHAT AREA ── */
+.chat-col { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+.messages {
+  flex: 1; overflow-y: auto;
+  padding: 24px 22px; display: flex; flex-direction: column; gap: 18px;
+  scroll-behavior: smooth;
+}
+.messages::-webkit-scrollbar { width: 4px; }
+.messages::-webkit-scrollbar-thumb { background: rgba(107,158,120,0.25); border-radius: 4px; }
+
+/* Welcome */
+.welcome {
+  display: flex; flex-direction: column; align-items: center;
+  text-align: center; padding: 50px 20px;
+  animation: riseIn .8s cubic-bezier(.22,.68,0,1.2) both;
+}
+@keyframes riseIn { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+
+.welcome-ring {
+  width: 80px; height: 80px; border-radius: 24px;
+  background: linear-gradient(135deg, var(--sage-pale), var(--sage));
+  display: flex; align-items: center; justify-content: center;
+  font-size: 36px; margin-bottom: 20px;
+  box-shadow: 0 12px 36px rgba(107,158,120,0.3);
+  animation: float 5s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-10px)} }
+
+.welcome h2 { font-family: 'Lora', serif; font-size: 1.7rem; font-weight: 400; color: var(--ink); margin-bottom: 10px; }
+.welcome p { font-size: .88rem; color: var(--muted); line-height: 1.75; max-width: 340px; }
+
+/* Message rows */
+.msg-row {
+  display: flex; gap: 10px; align-items: flex-end;
+  animation: riseIn .35s ease both;
+}
+.msg-row.user { flex-direction: row-reverse; }
+
+.avatar {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; flex-shrink: 0;
+}
+.avatar.bot { background: linear-gradient(135deg, var(--sage-pale), var(--sage)); }
+.avatar.user { background: linear-gradient(135deg, #d4e8ba, #9bc47a); }
+
+.bubble {
+  max-width: 66%; padding: 13px 17px;
+  border-radius: 18px; font-size: .88rem; line-height: 1.7;
+  position: relative;
+}
+.bubble.bot {
+  background: white; color: var(--ink);
+  border-bottom-left-radius: 5px;
+  box-shadow: var(--shadow-card);
+  border: 1px solid rgba(26,26,46,0.05);
+}
+.bubble.user {
+  background: linear-gradient(135deg, var(--sage-deep), var(--sage));
+  color: white; border-bottom-right-radius: 5px;
+  box-shadow: 0 5px 18px rgba(61,107,74,0.25);
+}
+.bubble-meta {
+  display: flex; align-items: center; gap: 6px;
+  margin-top: 6px;
+}
+.bubble-time { font-size: .63rem; opacity: .5; }
+.bubble-tag {
+  font-size: .6rem; padding: 2px 6px; border-radius: 6px;
+  background: rgba(107,158,120,0.12); color: var(--sage-deep);
+  font-weight: 500; letter-spacing: .04em;
+}
+
+/* Typing */
+.typing-row { display: flex; gap: 10px; align-items: flex-end; animation: riseIn .3s ease both; }
+.typing-bubble {
+  background: white; border: 1px solid rgba(26,26,46,0.05);
+  border-radius: 18px; border-bottom-left-radius: 5px;
+  padding: 14px 18px; display: flex; align-items: center; gap: 5px;
+  box-shadow: var(--shadow-card);
+}
+.td {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--sage-pale); animation: bounce 1.3s ease-in-out infinite;
+}
+.td:nth-child(2) { animation-delay: .2s; }
+.td:nth-child(3) { animation-delay: .4s; }
+@keyframes bounce { 0%,80%,100%{transform:scale(1);opacity:.5} 40%{transform:scale(1.4);opacity:1} }
+
+/* ── INPUT AREA ── */
+.input-zone {
+  padding: 14px 20px 18px;
+  background: rgba(255,255,255,0.72);
+  backdrop-filter: blur(16px);
+  border-top: 1px solid rgba(107,158,120,0.1);
+}
+.input-box {
+  display: flex; gap: 10px; align-items: flex-end;
+  background: white;
+  border: 1.5px solid rgba(107,158,120,0.2);
+  border-radius: 22px; padding: 10px 10px 10px 18px;
+  box-shadow: 0 2px 18px rgba(26,26,46,0.06);
+  transition: border-color .2s, box-shadow .2s;
+}
+.input-box:focus-within {
+  border-color: var(--sage);
+  box-shadow: 0 4px 24px rgba(107,158,120,0.18);
+}
+#msg-input {
+  flex: 1; border: none; outline: none; background: transparent;
+  font-family: 'Outfit', sans-serif; font-size: .9rem; color: var(--ink);
+  resize: none; max-height: 110px; min-height: 22px; line-height: 1.55;
+}
+#msg-input::placeholder { color: #c0bdbb; }
+.send-btn {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, var(--sage), var(--sage-deep));
+  border: none; border-radius: 12px; cursor: pointer; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .2s;
+  box-shadow: 0 4px 12px rgba(61,107,74,0.3);
+}
+.send-btn:hover { transform: scale(1.08); box-shadow: 0 6px 18px rgba(61,107,74,0.4); }
+.send-btn:active { transform: scale(.96); }
+.send-btn:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+.send-btn svg { width: 17px; height: 17px; fill: white; }
+.input-hint { text-align: center; font-size: .67rem; color: #ccc; margin-top: 7px; }
+
+/* ── TOAST ── */
+.toast {
+  position: fixed; bottom: 24px; left: 50%;
+  transform: translateX(-50%) translateY(70px);
+  background: var(--ink); color: white;
+  padding: 9px 20px; border-radius: 24px; font-size: .8rem;
+  z-index: 300; transition: transform .3s ease;
+  box-shadow: 0 8px 24px rgba(26,26,46,0.22);
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 680px) {
+  .sidebar { display: none; }
+  .messages { padding: 14px; }
+  .bubble { max-width: 84%; }
+}
+</style>
+</head>
+<body>
+
+<!-- API KEY MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <span class="modal-icon">🌿</span>
+    <h2>Welcome to Serenity</h2>
+    <p>A mental health companion powered by Gemini AI, with persistent memory and a knowledge base. Enter your free Gemini API key to begin.</p>
+    <input class="modal-input" type="password" id="key-input" placeholder="AIza... (your Gemini API key)" autocomplete="off"/>
+    <button class="modal-btn" onclick="saveKey()">Begin my check-in →</button>
+    <p class="modal-note">
+      Free key at <a href="https://aistudio.google.com/app/apikey" target="_blank">Google AI Studio</a> ·
+      Stored in browser only · Connects to <strong>localhost:5000</strong>
+    </p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="brand">
+    <div class="brand-orb">🌿</div>
+    <div class="brand-text">
+      <h1>Serenity</h1>
+      <p>Mental Health Companion</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="status-pill">
+      <div class="status-dot" id="sdot"></div>
+      <span id="stext">Not connected</span>
+    </div>
+    <button class="icon-btn" title="Reload logs" onclick="fetchLogs()">📋</button>
+    <button class="icon-btn" title="Reset conversation" onclick="doReset()">↺</button>
+    <button class="icon-btn" title="Change API key" onclick="document.getElementById('modal').classList.remove('hidden')">🔑</button>
+  </div>
+</header>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-block">
+      <h3>Quick Mood</h3>
+      <div class="mood-grid">
+        <div class="chip" onclick="quickSend('I\'ve been feeling really anxious lately')">😰 Anxious</div>
+        <div class="chip" onclick="quickSend('I feel sad and low today')">😔 Sad</div>
+        <div class="chip" onclick="quickSend('I\'m feeling angry and frustrated')">😤 Angry</div>
+        <div class="chip" onclick="quickSend('I\'m exhausted and have no energy')">😴 Tired</div>
+        <div class="chip" onclick="quickSend('I feel calm and at peace right now')">😌 Calm</div>
+        <div class="chip" onclick="quickSend('I\'m feeling happy and grateful')">😊 Happy</div>
+        <div class="chip" onclick="quickSend('I feel really stressed and overwhelmed')">😣 Stressed</div>
+        <div class="chip" onclick="quickSend('I feel lonely and disconnected')">🥺 Lonely</div>
+        <div class="chip" onclick="quickSend('I feel kind of numb and flat today')">😐 Numb</div>
+      </div>
+    </div>
+
+    <div class="sidebar-block">
+      <h3>Daily Affirmation</h3>
+      <div class="affirmation" id="affirmation" onclick="nextAffirmation()">
+        Loading...
+        <small>Tap to refresh</small>
+      </div>
+    </div>
+
+    <div class="sidebar-block">
+      <h3>Session Stats</h3>
+      <div class="stats-row">
+        <div class="stat-badge">
+          <div class="num" id="msg-count">0</div>
+          <div class="lbl">Messages</div>
+        </div>
+        <div class="stat-badge">
+          <div class="num" id="mem-count">0</div>
+          <div class="lbl">Memories</div>
+        </div>
+        <div class="stat-badge">
+          <div class="num" id="rag-count">0</div>
+          <div class="lbl">RAG hits</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-block">
+      <h3>Today's Log</h3>
+      <div class="log-scroll" id="log-list">
+        <div class="log-empty">No entries yet</div>
+      </div>
+    </div>
+
+    <div class="sidebar-block">
+      <h3>Crisis Support</h3>
+      <div class="crisis-banner">
+        <strong>🆘 Need immediate help?</strong>
+        🇮🇳 iCall: 9152987821<br/>
+        🇮🇳 Vandrevala: 1860-2662-345<br/>
+        🌍 Crisis Text: text HOME → 741741
+      </div>
+    </div>
+  </aside>
+
+  <!-- CHAT -->
+  <div class="chat-col">
+    <div class="messages" id="messages">
+      <div class="welcome" id="welcome">
+        <div class="welcome-ring">🌿</div>
+        <h2>Hello, I'm Serenity</h2>
+        <p>I'm here to listen, support, and gently guide you. How are you feeling today? There's no right or wrong answer.</p>
+      </div>
+    </div>
+    <div class="input-zone">
+      <div class="input-box">
+        <textarea id="msg-input" placeholder="Share how you're feeling..." rows="1"
+          onkeydown="onKey(event)" oninput="autoResize(this)"></textarea>
+        <button class="send-btn" id="send-btn" onclick="sendMsg()">
+          <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+        </button>
+      </div>
+      <div class="input-hint">Enter to send · Shift+Enter for newline</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const SESSION_ID = 'web_' + Math.random().toString(36).slice(2,9);
+let apiKey = '';
+let busy = false;
+let msgCount = 0, memCount = 0, ragCount = 0;
+
+const affirmations = [
+  "You are worthy of care, especially from yourself.",
+  "It's okay not to be okay. Every feeling is valid.",
+  "You've survived every hard day so far. That's strength.",
+  "Small steps forward are still forward.",
+  "Your feelings matter. You matter.",
+  "Rest is not a reward — it's a necessity.",
+  "Be gentle with yourself. You're doing the best you can.",
+  "Healing isn't linear, and that's perfectly okay.",
+  "You are not alone, even when it feels that way.",
+  "Today, just being here is enough.",
+  "You don't have to earn kindness. You deserve it already.",
+  "Difficult roads often lead to beautiful destinations.",
+];
+let affIdx = Math.floor(Math.random() * affirmations.length);
+
+function nextAffirmation() {
+  affIdx = (affIdx + 1) % affirmations.length;
+  document.getElementById('affirmation').innerHTML =
+    `"${affirmations[affIdx]}"<small>Tap to refresh</small>`;
+}
+nextAffirmation();
+
+function saveKey() {
+  const v = document.getElementById('key-input').value.trim();
+  if (!v) { toast('Please enter your API key'); return; }
+  apiKey = v;
+  document.getElementById('modal').classList.add('hidden');
+  setStatus('on', 'Connected');
+  toast('Connected — I\'m here for you 🌿');
+  fetchLogs();
+}
+
+function setStatus(cls, txt) {
+  document.getElementById('sdot').className = 'status-dot ' + cls;
+  document.getElementById('stext').textContent = txt;
+}
+
+function now() {
+  return new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+
+function esc(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+          .replace(/\n/g,'<br>');
+}
+
+function addMsg(text, role, tags=[]) {
+  const el = document.getElementById('welcome');
+  if (el) el.remove();
+  const wrap = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + role;
+
+  const av = document.createElement('div');
+  av.className = 'avatar ' + role;
+  av.textContent = role === 'bot' ? '🌿' : '🙂';
+
+  const tagHtml = tags.map(t =>
+    `<span class="bubble-tag">${t}</span>`).join('');
+
+  const bub = document.createElement('div');
+  bub.className = 'bubble ' + role;
+  bub.innerHTML = `${esc(text)}<div class="bubble-meta"><span class="bubble-time">${now()}</span>${tagHtml}</div>`;
+
+  row.appendChild(av);
+  row.appendChild(bub);
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+  msgCount++;
+  document.getElementById('msg-count').textContent = msgCount;
+}
+
+function showTyping() {
+  const wrap = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.id = 'typing';
+  row.className = 'typing-row';
+  row.innerHTML = `<div class="avatar bot">🌿</div>
+    <div class="typing-bubble"><div class="td"></div><div class="td"></div><div class="td"></div></div>`;
+  wrap.appendChild(row);
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+function hideTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+async function sendMsg() {
+  if (busy) return;
+  if (!apiKey) { document.getElementById('modal').classList.remove('hidden'); return; }
+  const inp = document.getElementById('msg-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = ''; inp.style.height = 'auto';
+
+  addMsg(text, 'user');
+  busy = true;
+  document.getElementById('send-btn').disabled = true;
+  setStatus('loading', 'Serenity is thinking...');
+  showTyping();
+
+  try {
+    const res = await fetch('http://localhost:5000/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-Key': apiKey },
+      body: JSON.stringify({ message: text, session_id: SESSION_ID })
+    });
+
+    hideTyping();
+
+    if (!res.ok) {
+      const e = await res.json().catch(() => ({}));
+      throw new Error(e.error || `HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const tags = [];
+    if (data.rag_context_used) { tags.push('📚 Knowledge'); ragCount++; document.getElementById('rag-count').textContent = ragCount; }
+    if (data.memories_used > 0) { tags.push(`🧠 ${data.memories_used} memories`); memCount = data.memories_used; document.getElementById('mem-count').textContent = memCount; }
+
+    addMsg(data.response, 'bot', tags);
+    setStatus('on', 'Connected');
+    fetchLogs();
+
+  } catch (err) {
+    hideTyping();
+    if (err.message.includes('fetch') || err.message.includes('network') || err.message.includes('Failed')) {
+      addMsg('⚠️ Cannot reach the backend. Make sure you ran: python app.py', 'bot');
+      setStatus('err', 'Backend offline');
+    } else {
+      addMsg(`⚠️ ${err.message}`, 'bot');
+      setStatus('err', 'Error');
+    }
+  } finally {
+    busy = false;
+    document.getElementById('send-btn').disabled = false;
+  }
+}
+
+async function doReset() {
+  try {
+    await fetch('http://localhost:5000/reset', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: SESSION_ID })
+    });
+  } catch {}
+  const w = document.getElementById('messages');
+  w.innerHTML = `<div class="welcome" id="welcome">
+    <div class="welcome-ring">🌿</div>
+    <h2>Fresh start</h2>
+    <p>I'm still here. What's on your mind?</p>
+  </div>`;
+  msgCount = 0; memCount = 0; ragCount = 0;
+  document.getElementById('msg-count').textContent = 0;
+  document.getElementById('mem-count').textContent = 0;
+  document.getElementById('rag-count').textContent = 0;
+  toast('Conversation reset 🌿');
+}
+
+async function fetchLogs() {
+  try {
+    const res = await fetch('http://localhost:5000/logs');
+    if (!res.ok) return;
+    const data = await res.json();
+    const list = document.getElementById('log-list');
+    list.innerHTML = '';
+    if (!data.logs || !data.logs.length) {
+      list.innerHTML = '<div class="log-empty">No entries yet today</div>';
+      return;
+    }
+    const today = data.logs[0];
+    const entries = (today.entries || []).slice(-6).reverse();
+    entries.forEach(e => {
+      const m = e.match(/\[(.+?)\]\s*(.+)/);
+      const div = document.createElement('div');
+      div.className = 'log-entry';
+      if (m) {
+        div.innerHTML = `<div class="log-time">${m[1]}</div><div class="log-text">${m[2]}</div>`;
+      } else {
+        div.innerHTML = `<div class="log-text">${e}</div>`;
+      }
+      list.appendChild(div);
+    });
+  } catch {}
+}
+
+function quickSend(text) {
+  document.getElementById('msg-input').value = text;
+  sendMsg();
+}
+
+function onKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 110) + 'px';
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// Init
+fetchLogs();
+</script>
+</body>
+</html>
